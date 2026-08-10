@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>News Vector Search</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+        
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        
+        .search-container {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+        
+        .search-box {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .search-input {
+            flex: 1;
+            padding: 15px;
+            font-size: 1rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            transition: border-color 0.3s;
+        }
+        
+        .search-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .search-button {
+            padding: 15px 40px;
+            font-size: 1rem;
+            font-weight: 600;
+            color: white;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .search-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+        
+        .search-button:active {
+            transform: translateY(0);
+        }
+        
+        .search-button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .filters {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+        
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .filter-group label {
+            font-weight: 500;
+            color: #555;
+        }
+        
+        .filter-input {
+            padding: 8px 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 0.9rem;
+        }
+        
+        .results-container {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+        }
+        
+        .results-header {
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        
+        .results-header h2 {
+            color: #333;
+            font-size: 1.5rem;
+        }
+        
+        .results-count {
+            color: #888;
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+        
+        .result-item {
+            padding: 20px;
+            margin-bottom: 15px;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            transition: box-shadow 0.3s, transform 0.2s;
+        }
+        
+        .result-item:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            transform: translateY(-2px);
+        }
+        
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 10px;
+        }
+        
+        .result-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+            flex: 1;
+        }
+        
+        .result-title a {
+            color: #667eea;
+            text-decoration: none;
+        }
+        
+        .result-title a:hover {
+            text-decoration: underline;
+        }
+        
+        .similarity-score {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+        
+        .result-meta {
+            display: flex;
+            gap: 15px;
+            font-size: 0.85rem;
+            color: #888;
+            margin-bottom: 10px;
+        }
+        
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .ticker-badge {
+            background: #667eea;
+            color: white;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-weight: 600;
+        }
+        
+        .sentiment-badge {
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-weight: 600;
+        }
+        
+        .sentiment-positive {
+            background: #10b981;
+            color: white;
+        }
+        
+        .sentiment-negative {
+            background: #ef4444;
+            color: white;
+        }
+        
+        .sentiment-neutral {
+            background: #6b7280;
+            color: white;
+        }
+        
+        .result-description {
+            color: #555;
+            line-height: 1.6;
+            margin-bottom: 10px;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #888;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #888;
+        }
+        
+        .empty-state-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+        }
+        
+        .nav-links {
+            text-align: center;
+            margin-top: 30px;
+        }
+        
+        .nav-links a {
+            color: white;
+            text-decoration: none;
+            padding: 10px 20px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 6px;
+            transition: background 0.3s;
+        }
+        
+        .nav-links a:hover {
+            background: rgba(255,255,255,0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📰 News Vector Search</h1>
+            <p>Semantic search over ticker news using vector embeddings</p>
+        </div>
+        
+        <div class="search-container">
+            <div class="search-box">
+                <input 
+                    type="text" 
+                    id="searchInput" 
+                    class="search-input" 
+                    placeholder="Ask anything about the news... (e.g., 'What are the latest Tesla updates?')"
+                    onkeypress="if(event.key === 'Enter') performSearch()"
+                >
+                <button id="searchButton" class="search-button" onclick="performSearch()">
+                    Search
+                </button>
+            </div>
+            
+            <div class="filters">
+                <div class="filter-group">
+                    <label for="tickerFilter">Ticker:</label>
+                    <input 
+                        type="text" 
+                        id="tickerFilter" 
+                        class="filter-input" 
+                        placeholder="e.g., AAPL"
+                        style="width: 100px;"
+                    >
+                </div>
+                <div class="filter-group">
+                    <label for="limitFilter">Results:</label>
+                    <input 
+                        type="number" 
+                        id="limitFilter" 
+                        class="filter-input" 
+                        value="10"
+                        min="1"
+                        max="50"
+                        style="width: 80px;"
+                    >
+                </div>
+            </div>
+        </div>
+        
+        <div class="results-container" id="resultsContainer">
+            <div class="empty-state">
+                <div class="empty-state-icon">🔍</div>
+                <p style="font-size: 1.2rem; margin-bottom: 10px;">Ready to search</p>
+                <p>Enter a query above to find relevant news articles using AI-powered vector search</p>
+            </div>
+        </div>
+        
+        <div class="nav-links">
+            <a href="/">← Back to Home</a>
+        </div>
+    </div>
+    
+    <script>
+        async function performSearch() {
+            const query = document.getElementById('searchInput').value.trim();
+            const ticker = document.getElementById('tickerFilter').value.trim();
+            const limit = parseInt(document.getElementById('limitFilter').value);
+            const resultsContainer = document.getElementById('resultsContainer');
+            const searchButton = document.getElementById('searchButton');
+            
+            if (!query) {
+                alert('Please enter a search query');
+                return;
+            }
+            
+            // Show loading state
+            searchButton.disabled = true;
+            searchButton.textContent = 'Searching...';
+            resultsContainer.innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>Searching through embeddings...</p>
+                </div>
+            `;
+            
+            try {
+                const requestBody = { query, limit };
+                if (ticker) {
+                    requestBody.ticker = ticker.toUpperCase();
+                }
+                
+                const response = await fetch('/api/search', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(requestBody)
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`Search failed: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                displayResults(data);
+                
+            } catch (error) {
+                console.error('Search error:', error);
+                resultsContainer.innerHTML = `
+                    <div class="error">
+                        <strong>Error:</strong> ${error.message}
+                    </div>
+                `;
+            } finally {
+                searchButton.disabled = false;
+                searchButton.textContent = 'Search';
+            }
+        }
+        
+        function displayResults(data) {
+            const resultsContainer = document.getElementById('resultsContainer');
+            
+            if (!data.results || data.results.length === 0) {
+                resultsContainer.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">🤷</div>
+                        <p style="font-size: 1.2rem; margin-bottom: 10px;">No results found</p>
+                        <p>Try a different query or remove the ticker filter</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            let html = `
+                <div class="results-header">
+                    <h2>Search Results</h2>
+                    <div class="results-count">
+                        Found ${data.count} relevant articles
+                        ${data.ticker_filter ? ` for ticker: ${data.ticker_filter}` : ''}
+                    </div>
+                </div>
+            `;
+            
+            data.results.forEach(result => {
+                const publishedDate = result.published_utc 
+                    ? new Date(result.published_utc).toLocaleDateString('en-US', {
+                        year: 'numeric',
+                        month: 'short',
+                        day: 'numeric'
+                    })
+                    : 'Unknown date';
+                
+                const similarityPercent = (result.similarity_score * 100).toFixed(1);
+                
+                let sentimentClass = 'sentiment-neutral';
+                if (result.sentiment) {
+                    const sentiment = result.sentiment.toLowerCase();
+                    if (sentiment.includes('positive')) sentimentClass = 'sentiment-positive';
+                    else if (sentiment.includes('negative')) sentimentClass = 'sentiment-negative';
+                }
+                
+                html += `
+                    <div class="result-item">
+                        <div class="result-header">
+                            <div class="result-title">
+                                ${result.article_url 
+                                    ? `<a href="${result.article_url}" target="_blank">${result.title}</a>`
+                                    : result.title
+                                }
+                            </div>
+                            <div class="similarity-score">
+                                ${similarityPercent}% match
+                            </div>
+                        </div>
+                        
+                        <div class="result-meta">
+                            <div class="meta-item">
+                                <span class="ticker-badge">${result.ticker}</span>
+                            </div>
+                            ${result.sentiment ? `
+                                <div class="meta-item">
+                                    <span class="sentiment-badge ${sentimentClass}">${result.sentiment}</span>
+                                </div>
+                            ` : ''}
+                            <div class="meta-item">
+                                📅 ${publishedDate}
+                            </div>
+                        </div>
+                        
+                        ${result.description ? `
+                            <div class="result-description">
+                                ${result.description}
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            });
+            
+            resultsContainer.innerHTML = html;
+        }
+    </script>
+</body>
+</html>
